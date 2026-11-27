@@ -7,20 +7,31 @@
 
 | الملف | الوصف |
 | --- | --- |
-| `HAF-IDS-Presentation.pptx` | العرض الكامل: أشكال ونصوص أصلية قابلة للتحرير، 511 حركة دخول، انتقال لكل شريحة، وملاحظات محاضر |
+| `HAF-IDS-Presentation-ULTRA-ANIMATED.pptx` | النسخة المتحركة الكاملة: 14 شريحة، 663 شكلاً أصلياً قابلاً للتحرير، 532 حركة دخول، حزم بيانات على مسارات حركة أصلية، وانتقال لكل شريحة |
+| `HAF-IDS-Presentation.pptx` | نسخة مطابقة للملف أعلاه بالاسم المتعارف عليه |
 | `HAF-IDS-Preview.pdf` | معاينة ثابتة لكل الشرائح للمشاركة السريعة والطباعة |
-| `ANIMATION-QUALITY-REPORT.md` | تقرير الحركة: الترتيب والتوقيت والتحقق وحدود التوافق |
+| `ANIMATION-QUALITY-REPORT.md` | تقرير الحركة: الطبقات المتحركة، الحزم، تسلسل النقر، والتحقق وحدود التوافق |
 | `tools/` | سكربتات البناء والتحقق والتصدير |
 | `backgrounds/` | لوحات الخلفية الجوية لكل شريحة (1920×1080) |
 | `fonts/` | الخطوط المستخدمة: Cairo · IBM Plex Mono · Space Grotesk |
 
 ## بنية الملف
 
-- الطبقة الجوية (تدرّجات وشبكة) صورة واحدة لكل شريحة.
+- الطبقة الجوية الثابتة (تدرّجات وتوهجات) صورة واحدة لكل شريحة.
+- الطبقات المتحركة (شبكة منجرفة، حلقة HUD دوّارة، توهجات نابضة، خطوط ضوئية)
+  أشكال PowerPoint أصلية بتأثيرات لا نهائية، لا صور ولا فيديو.
 - كل الألواح والموصلات والبطاقات والأيقونات أشكال PowerPoint أصلية.
+- حزم البيانات دوائر صغيرة تسير على مسارات حركة أصلية (`p:animMotion`)
+  بين Random Forest و Isolation Forest و Hybrid Fusion حتى قرار ALERT/NORMAL.
 - كل النصوص مربعات نص حقيقية بخطوط وأحجام قابلة للتعديل.
 
 بهذه البنية يمكن تحرير أي عنصر داخل PowerPoint مباشرة، دون الحاجة لإعادة التصدير.
+
+## تسلسل العرض
+
+- الشرائح 1–7 و13–14 تُبنى بتتابع تلقائي هادئ عند الدخول.
+- الشرائح 8–12 (المعمارية، رحلة التدفق، المعادلة، الخوارزمية، التقييم) تتقدّم
+  خطوة بنقرة واحدة: كل نقرة تُظهر المرحلة التالية من شرح آلية النظام.
 
 ## إعادة البناء
 
@@ -29,10 +40,10 @@
 node tools/export_spec.mjs
 
 # 2) بناء ملف PowerPoint
-python3 tools/build_pptx.py tools/deck-spec.json backgrounds HAF-IDS-Presentation.pptx
+python3 tools/build_pptx.py tools/deck-spec.json backgrounds HAF-IDS-Presentation-ULTRA-ANIMATED.pptx
 
 # 3) التحقق من البنية والحركات والحدود
-python3 tools/validate_pptx.py HAF-IDS-Presentation.pptx
+python3 tools/validate_pptx.py HAF-IDS-Presentation-ULTRA-ANIMATED.pptx
 
 # 4) فحص ملاءمة النصوص
 python3 tools/check_fit.py tools/deck-spec.json

@@ -382,16 +382,88 @@ SHAPE_TYPES = {"card", "line", "dot", "flow"}
 # animation
 # --------------------------------------------------------------------------- #
 class TimingBuilder:
-    """Builds a valid CT_TLTimeNodeParallel tree for PowerPoint."""
+    """Builds a valid CT_TLTimeNodeParallel tree for PowerPoint.
+
+    ``steps`` maps a click step to its effects. Step 0 plays on slide entry and
+    also carries the endless ambient loops, so the background keeps moving for
+    the whole slide without consuming a click. Steps 1..n advance the narrated
+    build one click at a time.
+    """
 
     def __init__(self) -> None:
         self._id = 3
-        self.groups: dict[int, list[str]] = {1: [], 2: []}
+        self.steps: dict[int, list[str]] = {}
         self.count = 0
+        self.max_step = 0
 
     def nid(self) -> int:
         self._id += 1
         return self._id
+
+    def _add(self, step: int, xml: str) -> None:
+        self.steps.setdefault(step, []).append(xml)
+        self.max_step = max(self.max_step, step)
+        self.count += 1
+
+    # -- endless ambient loops --------------------------------------------- #
+    def _loop(self, spid: int, body: str, dur: int, delay: int, step: int = 0,
+              auto_rev: bool = False, preset: int = 0, klass: str = "emph") -> None:
+        rev = ' autoRev="1"' if auto_rev else ""
+        xml = (
+            f'<p:par><p:cTn id="{self.nid()}" presetID="{preset}" presetClass="{klass}" '
+            f'fill="hold" nodeType="withEffect">'
+            f'<p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>'
+            f'{body.replace("__CTN__", str(self.nid())).replace("__DUR__", str(dur)).replace("__REV__", rev)}'
+            f'</p:childTnLst></p:cTn></p:par>'
+        )
+        self._add(step, xml)
+
+    def spin(self, spid: int, dur: int, delay: int = 0) -> None:
+        body = (
+            f'<p:animRot by="21600000"><p:cBhvr>'
+            f'<p:cTn id="__CTN__" dur="__DUR__" repeatCount="indefinite" fill="hold"/>'
+            f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>'
+            f'<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>'
+        )
+        self._loop(spid, body, dur, delay, preset=8)
+
+    def pulse(self, spid: int, dur: int, delay: int = 0) -> None:
+        body = (
+            f'<p:animScale><p:cBhvr>'
+            f'<p:cTn id="__CTN__" dur="__DUR__" repeatCount="indefinite"__REV__ fill="hold"/>'
+            f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr>'
+            f'<p:from x="100000" y="100000"/><p:to x="118000" y="118000"/></p:animScale>'
+        )
+        self._loop(spid, body, dur, delay, auto_rev=True, preset=6)
+
+    def drift(self, spid: int, path: str, dur: int, delay: int = 0) -> None:
+        body = (
+            f'<p:animMotion origin="layout" path="{path}" pathEditMode="relative" rAng="0">'
+            f'<p:cBhvr><p:cTn id="__CTN__" dur="__DUR__" repeatCount="indefinite"__REV__ fill="hold"/>'
+            f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>'
+            f'<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName>'
+            f'</p:attrNameLst></p:cBhvr></p:animMotion>'
+        )
+        self._loop(spid, body, dur, delay, auto_rev=True, preset=0, klass="path")
+
+    # -- motion path for a data packet ------------------------------------- #
+    def travel(self, spid: int, pts: list[float], dur: int, delay: int, step: int) -> None:
+        x0, y0 = pts[0], pts[1]
+        cmds = ["M 0 0"]
+        for i in range(2, len(pts) - 1, 2):
+            cmds.append(f"L {(pts[i] - x0) / CANVAS_W:.5f} {(pts[i + 1] - y0) / CANVAS_H:.5f}")
+        xml = (
+            f'<p:par><p:cTn id="{self.nid()}" presetID="0" presetClass="path" fill="hold" '
+            f'nodeType="withEffect"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>'
+            f'<p:animMotion origin="layout" path="{" ".join(cmds)}" pathEditMode="relative" '
+            f'rAng="0" ptsTypes="">'
+            f'<p:cBhvr><p:cTn id="{self.nid()}" dur="{dur}" repeatCount="indefinite" fill="hold"/>'
+            f'<p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>'
+            f'<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName>'
+            f'</p:attrNameLst></p:cBhvr></p:animMotion>'
+            f'</p:childTnLst></p:cTn></p:par>'
+        )
+        self._add(step, xml)
 
     def effect(self, spid: int, fx: str, dur: int, delay: int) -> str:
         self.count += 1
@@ -450,8 +522,8 @@ class TimingBuilder:
             f'<p:childTnLst>{"".join(inner)}</p:childTnLst></p:cTn></p:par>'
         )
 
-    def add(self, spid: int, fx: str, grp: int, delay: int, dur: int = 600) -> None:
-        self.groups.setdefault(grp, []).append(self.effect(spid, fx, dur, delay))
+    def add(self, spid: int, fx: str, step: int, delay: int, dur: int = 600) -> None:
+        self._add(step, self.effect(spid, fx, dur, delay))
 
     def build(self) -> etree._Element | None:
         if self.count == 0:
@@ -462,11 +534,14 @@ class TimingBuilder:
             f'<p:seq concurrent="1" nextAc="seek">'
             f'<p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
         ]
-        for grp in (1, 2):
-            effects = self.groups.get(grp) or []
+        for step in sorted(self.steps):
+            effects = list(self.steps[step])
             if not effects:
                 continue
-            start = "0" if grp == 1 else "indefinite"
+            if step > 0 and effects:
+                effects[0] = effects[0].replace('nodeType="afterEffect"', 'nodeType="clickEffect"', 1)
+            # step 0 starts with the slide; later steps wait for the presenter
+            start = "0" if step == 0 else "indefinite"
             xml.append(
                 f'<p:par><p:cTn id="{self.nid()}" fill="hold">'
                 f'<p:stCondLst><p:cond delay="{start}"/></p:stCondLst><p:childTnLst>'
@@ -499,6 +574,67 @@ def add_transition(slide, kind: str) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# ambient cyber layers (native, always running)
+# --------------------------------------------------------------------------- #
+AMBIENT_DRIFT = {
+    "grid": "M 0 0 L 0.008 0.010",
+    "glow": "M 0 0 L -0.006 -0.009",
+    "streak": "M 0 0 L 0.012 0",
+}
+
+
+def ambient_shapes(slide, slide_id: str, seed: int) -> list[tuple[object, str, int]]:
+    """Rebuild the animated atmosphere as editable PowerPoint shapes.
+
+    The exported slide keeps four moving layers: a slowly drifting engineering
+    grid, a dashed HUD ring that rotates, two pulsing glows and three light
+    streaks. They are plain shapes with native infinite effects, so they stay
+    editable and never slow the deck down.
+    """
+    rnd = __import__("random").Random(slide_id)
+    out: list[tuple[object, str, int]] = []
+
+    grid = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, emu(0), emu(0), emu(CANVAS_W), emu(CANVAS_H))
+    grid.name = "ambient-grid"
+    grid.fill.background()
+    apply_line(grid, "rgba(22,217,242,0.10)", 1)
+    no_effects(grid)
+    out.append((grid, "grid", 44000))
+
+    # Geometry stays inside the canvas: a shape drifting on a short path must
+    # not leave the slide, otherwise PowerPoint clips or resizes it.
+    ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, emu(640), emu(150), emu(640), emu(640))
+    ring.name = "ambient-hud-ring"
+    ring.fill.background()
+    apply_line(ring, "rgba(22,217,242,0.14)", 1, dash=True)
+    no_effects(ring)
+    out.append((ring, "spin", 54000))
+
+    for i, (x, y, d, color) in enumerate(
+        ((60, 60, 520, "rgba(22,139,255,0.10)"), (1420, 620, 460, "rgba(54,230,160,0.07)"))
+    ):
+        glow = slide.shapes.add_shape(MSO_SHAPE.OVAL, emu(x), emu(y), emu(d), emu(d))
+        glow.name = f"ambient-glow-{i}"
+        apply_fill(glow, color)
+        glow.line.fill.background()
+        for node in glow._element.spPr.findall(qn("a:effectLst")):
+            glow._element.spPr.remove(node)
+        out.append((glow, "pulse", 9000 if i == 0 else 12000))
+
+    for i in range(3):
+        y = rnd.randint(180, 900)
+        x = rnd.randint(120, 1180)
+        streak = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, emu(x), emu(y), emu(360), emu(1))
+        streak.name = f"ambient-streak-{i}"
+        apply_fill(streak, "rgba(22,217,242,0.22)")
+        streak.line.fill.background()
+        no_effects(streak)
+        out.append((streak, "streak", 16000 + i * 4000))
+
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # build
 # --------------------------------------------------------------------------- #
 def reading_key(el) -> tuple[int, float]:
@@ -512,7 +648,14 @@ def build(spec_path: str, bg_dir: str, out_pptx: str) -> dict:
     prs.slide_height = Emu(SLIDE_H_EMU)
     blank = prs.slide_layouts[6]
 
-    stats = {"slides": 0, "shapes": 0, "animations": 0, "transitions": 0}
+    stats = {
+        "slides": 0,
+        "shapes": 0,
+        "animations": 0,
+        "transitions": 0,
+        "packets": 0,
+        "ambient": 0,
+    }
 
     for spec in deck:
         slide = prs.slides.add_slide(blank)
@@ -530,7 +673,27 @@ def build(spec_path: str, bg_dir: str, out_pptx: str) -> dict:
 
         timing = TimingBuilder()
         shape_index = 0
-        delay = {"1": 0, "2": 0}
+        cursor: dict[int, int] = {}
+
+        def when(step: int, gap: int, offset: int = 0) -> int:
+            """Return the next free offset inside a click step (bounded cascade)."""
+            base = cursor.get(step, 0)
+            cap = 1500 if step == 0 else 900
+            cursor[step] = min(base + gap, cap)
+            return base + offset
+
+        # ---- ambient cyber layers (always running, never consume a click) --
+        shape_index += 1
+        for shape, kind, dur in ambient_shapes(slide, spec["id"], shape_index):
+            stats["shapes"] += 1
+            if kind == "spin":
+                timing.spin(shape.shape_id, dur)
+            elif kind == "pulse":
+                timing.pulse(shape.shape_id, dur)
+            else:
+                timing.drift(shape.shape_id, AMBIENT_DRIFT[kind], dur)
+            stats["ambient"] += 1
+            shape_index += 1
 
         for el in animate:
             shape_index += 1
@@ -548,26 +711,64 @@ def build(spec_path: str, bg_dir: str, out_pptx: str) -> dict:
                 continue
             stats["shapes"] += len(created)
 
-            grp = 2 if el.get("grp") == 2 else 1
-            fx = el.get("fx") or ("fade" if el["k"] != "card" else "fade")
-            key = str(grp)
-            d = delay[key]
+            motion = el.get("motion")
+            explicit = el.get("grp")
+            step = int(explicit) if explicit is not None else 0
+            offset = int(el.get("at") or 0)
+            fx = el.get("fx") or "fade"
+
+            if motion:
+                pts = motion.get("p") or []
+                if len(pts) < 4:
+                    continue
+                packet_el = {
+                    "k": "dot",
+                    "x": pts[0] - (el.get("w") or 11) / 2,
+                    "y": pts[1] - (el.get("h") or 11) / 2,
+                    "w": el.get("w") or 11,
+                    "h": el.get("h") or 11,
+                    "fill": el.get("fill"),
+                    "op": el.get("op"),
+                }
+                node = add_dot_shape(slide, packet_el, shape_index)
+                if node is None:
+                    continue
+                node.name = f"packet-{shape_index}"
+                stats["packets"] += 1
+                delay = when(step, 90, offset)
+                timing.add(node.shape_id, "appear", step, delay, dur=120)
+                timing.travel(
+                    node.shape_id,
+                    [float(v) for v in pts],
+                    int(motion.get("dur") or 3600),
+                    int(motion.get("delay") or 0),
+                    step,
+                )
+                if el.get("pulse"):
+                    timing.pulse(node.shape_id, 2600)
+                continue
+
+            delay = when(step, 110 if el["k"] != "flow" else 160, offset)
             for c in created:
-                timing.add(c.shape_id, fx, grp, d, dur=520)
-            delay[key] = min(d + 110, 1500)
+                timing.add(c.shape_id, fx, step, delay, dur=520)
+                if el.get("loop") == "rotate":
+                    timing.spin(c.shape_id, int(el.get("dur") or 26000))
+                elif el.get("pulse"):
+                    timing.pulse(c.shape_id, 3600)
 
         for el in texts:
+            if el.get("pptxOnly"):
+                continue
             shape_index += 1
             box = add_text_shape(slide, el, shape_index)
             stats["shapes"] += 1
-            grp = 2 if el.get("grp") == 2 else 1
+            explicit = el.get("grp")
+            step = int(explicit) if explicit is not None else 0
             fx = el.get("fx") or "fade"
             if el.get("align") == "center" and el.get("p") and len(el["p"]) == 1 and (el["p"][0].get("sz") or 0) >= 40:
                 fx = "zoom"
-            key = str(grp)
-            d = delay[key]
-            timing.add(box.shape_id, fx, grp, d, dur=620)
-            delay[key] = min(d + 130, 1700)
+            delay = when(step, 130, int(el.get("at") or 0))
+            timing.add(box.shape_id, fx, step, delay, dur=620)
 
         # CT_Slide order: cSld, clrMapOvr, transition, timing
         add_transition(slide, spec.get("transition") or "fade")
