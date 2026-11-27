@@ -10,7 +10,7 @@ from pptx import Presentation
 from pptx.oxml.ns import qn
 
 ROOT = Path("/workspace")
-PPTX = ROOT / "exports/HAF-IDS-Presentation-ULTRA-ANIMATED.pptx"
+PPTX = ROOT / "exports/HAF-IDS-ULTRA-PREMIUM-CINEMATIC.pptx"
 SPEC = ROOT / "tools/deck-spec.json"
 OUT = ROOT / "exports/ANIMATION-QUALITY-REPORT.md"
 
@@ -136,9 +136,9 @@ def main() -> int:
         )
 
     lines: list[str] = []
-    lines.append("# تقرير جودة الحركة — HAF-IDS (النسخة المتحركة الكاملة)")
+    lines.append("# تقرير جودة الحركة والتوافق — HAF-IDS (النسخة السينمائية الفاخرة)")
     lines.append("")
-    lines.append("يوثّق هذا التقرير ما نُفّذ فعلياً داخل `HAF-IDS-Presentation-ULTRA-ANIMATED.pptx`:")
+    lines.append("يوثّق هذا التقرير ما نُفّذ فعلياً داخل `HAF-IDS-ULTRA-PREMIUM-CINEMATIC.pptx`:")
     lines.append("الخلفيات المتحركة، حزم البيانات التي تسير على مسارات حقيقية، تسلسل الشرح بالنقر،")
     lines.append("والتحقق الآلي. كل الأرقام مستخرجة من الملف النهائي نفسه.")
     lines.append("")
