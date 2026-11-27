@@ -1,20 +1,45 @@
-# HAF-IDS — عرض تقديمي
+# HAF-IDS — حزمة العرض التقديمي
 
-عرض أكاديمي (14 شريحة، 16:9) لنظام HAF-IDS للكشف عن التسلل والشذوذ في الشبكات.
+عرض بحثي من 14 شريحة (16:9) لنظام HAF-IDS: إطار هجين يجمع تصنيف Random Forest
+مع كاشف الشذوذ Isolation Forest في درجة خطورة موحدة.
 
 ## الملفات
 
-- `HAF-IDS-Presentation.pptx` — ملف PowerPoint قابل للتحرير (نصوص أصلية، حركات دخول، انتقال Fade، ملاحظات محاضر).
-- `HAF-IDS-Presentation.pdf` — نسخة للقراءة والمشاركة.
-- `deck-spec.json` — مواصفات الشرائح (المحتوى والتخطيط) بصيغة JSON.
-- `build_pptx.py` — سكربت إعادة بناء ملف PowerPoint من المواصفات وصور الخلفيات.
+| الملف | الوصف |
+| --- | --- |
+| `HAF-IDS-Presentation.pptx` | العرض الكامل: أشكال ونصوص أصلية قابلة للتحرير، 511 حركة دخول، انتقال لكل شريحة، وملاحظات محاضر |
+| `HAF-IDS-Preview.pdf` | معاينة ثابتة لكل الشرائح للمشاركة السريعة والطباعة |
+| `ANIMATION-QUALITY-REPORT.md` | تقرير الحركة: الترتيب والتوقيت والتحقق وحدود التوافق |
+| `tools/` | سكربتات البناء والتحقق والتصدير |
+| `backgrounds/` | لوحات الخلفية الجوية لكل شريحة (1920×1080) |
+| `fonts/` | الخطوط المستخدمة: Cairo · IBM Plex Mono · Space Grotesk |
+
+## بنية الملف
+
+- الطبقة الجوية (تدرّجات وشبكة) صورة واحدة لكل شريحة.
+- كل الألواح والموصلات والبطاقات والأيقونات أشكال PowerPoint أصلية.
+- كل النصوص مربعات نص حقيقية بخطوط وأحجام قابلة للتعديل.
+
+بهذه البنية يمكن تحرير أي عنصر داخل PowerPoint مباشرة، دون الحاجة لإعادة التصدير.
 
 ## إعادة البناء
 
 ```bash
-python3 build_pptx.py deck-spec.json <backgrounds-dir> HAF-IDS-Presentation.pptx
+# 1) استخراج المواصفات من مصدر العرض (يتطلب Node)
+node tools/export_spec.mjs
+
+# 2) بناء ملف PowerPoint
+python3 tools/build_pptx.py tools/deck-spec.json backgrounds HAF-IDS-Presentation.pptx
+
+# 3) التحقق من البنية والحركات والحدود
+python3 tools/validate_pptx.py HAF-IDS-Presentation.pptx
+
+# 4) فحص ملاءمة النصوص
+python3 tools/check_fit.py tools/deck-spec.json
 ```
 
-## الخطوط
+## الملاحظات
 
-Cairo · IBM Plex Mono · Space Grotesk
+- الانتقال المستخدم `Fade` في 13 شريحة و`Push` واحدة عند الانتقال إلى المعمارية.
+- لم يُستخدم Morph لتفادي عدم الاستقرار على إصدارات PowerPoint المحمولة.
+- لعرض مطابق تماماً، ثبّت خطوط مجلد `fonts/` على الجهاز قبل العرض.
