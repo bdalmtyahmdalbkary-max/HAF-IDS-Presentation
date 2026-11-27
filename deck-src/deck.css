@@ -1,0 +1,257 @@
+/* HAF-IDS deck — one visual system for the web player and the PPTX build. */
+
+@font-face {
+  font-family: "DeckSans";
+  src: url("/fonts/Cairo.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "DeckMono";
+  src: url("/fonts/PlexMono.ttf") format("truetype");
+  font-weight: 400 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "DeckMono";
+  src: url("/fonts/PlexMonoSemi.ttf") format("truetype");
+  font-weight: 600 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "DeckDisplay";
+  src: url("/fonts/SpaceGrotesk.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: block;
+}
+
+.deck {
+  --bg: #061426;
+  --deep: #0a1b31;
+  --panel: #0b1f38;
+  --blue: #168bff;
+  --cyan: #16d9f2;
+  --green: #36e6a0;
+  --white: #ffffff;
+  --soft: #eaf1fa;
+  --muted: #a5b5c8;
+  --danger: #ff6b7a;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--soft);
+  font-family: "DeckSans", "Cairo", sans-serif;
+  direction: rtl;
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.deck * {
+  box-sizing: border-box;
+  margin: 0;
+}
+.deck .el {
+  position: absolute;
+}
+.deck .txt {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.deck .txt > div {
+  width: 100%;
+}
+.deck .latin {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.deck .flowline {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.deck .tick-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(circle, rgba(165, 181, 200, 0.22) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Animated cyber atmosphere (web player)                              */
+/* ------------------------------------------------------------------ */
+.deck .cy {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.deck .cy-grid {
+  position: absolute;
+  inset: -12% -12%;
+  background-image:
+    linear-gradient(to right, rgba(22, 217, 242, 0.15) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 217, 242, 0.15) 1px, transparent 1px);
+  background-size: 96px 96px;
+  mask-image: radial-gradient(ellipse 72% 62% at 50% 44%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 44%, #000 30%, transparent 100%);
+  opacity: 0.55;
+  will-change: transform;
+  animation: cy-drift 46s linear infinite;
+}
+
+.deck .cy-grid--fast {
+  background-size: 24px 24px;
+  opacity: 0.18;
+  animation-duration: 28s;
+  animation-direction: reverse;
+}
+
+@keyframes cy-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-96px, -96px, 0); }
+}
+
+.deck .cy-scan {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(22, 217, 242, 0.03) 42%,
+    rgba(22, 217, 242, 0.13) 50%,
+    rgba(22, 217, 242, 0.03) 58%,
+    transparent 100%
+  );
+  height: 34%;
+  animation: cy-scan 13s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes cy-scan {
+  0% { transform: translateY(-38%); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(300%); opacity: 0; }
+}
+
+.deck .cy-beam {
+  position: absolute;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(22, 217, 242, 0.55), transparent);
+  opacity: 0.5;
+  animation: cy-beam 17s ease-in-out infinite;
+}
+
+.deck .cy-beam--a { left: 22%; top: -10%; height: 70%; }
+.deck .cy-beam--b { left: 78%; top: 18%; height: 78%; animation-delay: -8s; }
+
+@keyframes cy-beam {
+  0%, 100% { transform: translateY(-14%) scaleY(0.7); opacity: 0.16; }
+  50% { transform: translateY(12%) scaleY(1.15); opacity: 0.55; }
+}
+
+.deck .cy-mesh {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+}
+
+.deck .cy-link {
+  stroke: rgba(22, 217, 242, 0.22);
+  stroke-width: 1;
+  animation: cy-link 6s ease-in-out infinite;
+}
+
+@keyframes cy-link {
+  0%, 100% { stroke-opacity: 0.12; }
+  50% { stroke-opacity: 0.55; }
+}
+
+.deck .cy-node {
+  fill: rgba(22, 217, 242, 0.7);
+  animation: cy-node 4.4s ease-in-out infinite;
+}
+
+@keyframes cy-node {
+  0%, 100% { opacity: 0.35; r: 2.2; }
+  50% { opacity: 1; r: 3.4; }
+}
+
+.deck .cy-sparks { position: absolute; inset: 0; }
+
+.deck .cy-spark {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(22, 217, 242, 0.9);
+  box-shadow: 0 0 12px rgba(22, 217, 242, 0.8);
+  animation-name: cy-spark;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  opacity: 0;
+}
+
+@keyframes cy-spark {
+  0% { transform: translate3d(0, 48px, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.7; }
+  100% { transform: translate3d(0, -170px, 0); opacity: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Data packets on a motion path                                       */
+/* ------------------------------------------------------------------ */
+.deck .packet {
+  position: absolute;
+  z-index: 4;
+  border-radius: 999px;
+  offset-rotate: 0deg;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: offset-distance;
+}
+
+.deck .packet::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(6px);
+  opacity: 0.55;
+}
+
+@keyframes packet-run {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+.deck .spin {
+  animation-name: deck-spin;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes deck-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.deck .is-pulsing {
+  animation: soft-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes soft-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}

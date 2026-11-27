@@ -578,7 +578,6 @@ def add_transition(slide, kind: str) -> None:
 # --------------------------------------------------------------------------- #
 AMBIENT_DRIFT = {
     "grid": "M 0 0 L 0.008 0.010",
-    "glow": "M 0 0 L -0.006 -0.009",
     "streak": "M 0 0 L 0.012 0",
 }
 
@@ -586,10 +585,10 @@ AMBIENT_DRIFT = {
 def ambient_shapes(slide, slide_id: str, seed: int) -> list[tuple[object, str, int]]:
     """Rebuild the animated atmosphere as editable PowerPoint shapes.
 
-    The exported slide keeps four moving layers: a slowly drifting engineering
-    grid, a dashed HUD ring that rotates, two pulsing glows and three light
-    streaks. They are plain shapes with native infinite effects, so they stay
-    editable and never slow the deck down.
+    Only straight-line layers are added: a slowly drifting engineering grid,
+    sparse network hairlines and a few travelling light streaks. No ovals or
+    filled discs, so the exported deck keeps the same cinematic depth without
+    decorative circles blocking the artwork or the text.
     """
     rnd = __import__("random").Random(slide_id)
     out: list[tuple[object, str, int]] = []
@@ -601,27 +600,19 @@ def ambient_shapes(slide, slide_id: str, seed: int) -> list[tuple[object, str, i
     no_effects(grid)
     out.append((grid, "grid", 44000))
 
-    # Geometry stays inside the canvas: a shape drifting on a short path must
-    # not leave the slide, otherwise PowerPoint clips or resizes it.
-    ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, emu(640), emu(150), emu(640), emu(640))
-    ring.name = "ambient-hud-ring"
-    ring.fill.background()
-    apply_line(ring, "rgba(22,217,242,0.14)", 1, dash=True)
-    no_effects(ring)
-    out.append((ring, "spin", 54000))
+    # Sparse network hairlines: short straight runs that read as links between
+    # off-canvas nodes. Kept thin and faint so they sit under the content.
+    nodes = [(rnd.randint(40, CANVAS_W - 40), rnd.randint(40, CANVAS_H - 40)) for _ in range(10)]
+    for i in range(0, len(nodes) - 1, 2):
+        (x1, y1), (x2, y2) = nodes[i], nodes[i + 1]
+        if abs(x2 - x1) < 80 or abs(y2 - y1) < 60:
+            continue
+        link = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, emu(x1), emu(y1), emu(x2), emu(y2))
+        link.name = f"ambient-link-{i // 2}"
+        apply_line(link, "rgba(120,190,255,0.16)", 1)
+        no_effects(link)
 
-    for i, (x, y, d, color) in enumerate(
-        ((60, 60, 520, "rgba(22,139,255,0.10)"), (1420, 620, 460, "rgba(54,230,160,0.07)"))
-    ):
-        glow = slide.shapes.add_shape(MSO_SHAPE.OVAL, emu(x), emu(y), emu(d), emu(d))
-        glow.name = f"ambient-glow-{i}"
-        apply_fill(glow, color)
-        glow.line.fill.background()
-        for node in glow._element.spPr.findall(qn("a:effectLst")):
-            glow._element.spPr.remove(node)
-        out.append((glow, "pulse", 9000 if i == 0 else 12000))
-
-    for i in range(3):
+    for i in range(4):
         y = rnd.randint(180, 900)
         x = rnd.randint(120, 1180)
         streak = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, emu(x), emu(y), emu(360), emu(1))
